@@ -22,6 +22,12 @@ globalThis.fetch = async (
   )
 }
 
+// Zaraz uses custom-mc-event for automated Events.
+// https://github.com/cloudflare/managed-component-to-cloudflare-worker/issues/34
+const aliasAutomatedEvents = (events: Context['events']) => {
+  if (events.event) events['custom-mc-event'] ??= events.event
+}
+
 export const handleRequest = async (
   request: Request,
   execContext: ExecutionContext,
@@ -97,6 +103,7 @@ export const handleRequest = async (
       const manager = new Manager(context)
       const { settings } = body as InitBody
       await componentCb(manager, settings)
+      aliasAutomatedEvents(context.events)
       const { cookies, ...restOfContext } = context
       return new Response(
         JSON.stringify({
@@ -118,6 +125,7 @@ export const handleRequest = async (
       const manager = new Manager(context)
 
       await componentCb(manager, settings)
+      aliasAutomatedEvents(context.events)
       event.client = new Client(clientData, context)
       if (isClientEvent) {
         if (Object.keys(context.clientEvents).includes(eventType)) {
